@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuoteMap</title>
+<meta name="description" content="Pin your site on the map, see nearby hardware stores and get an automatic landed-cost quotation.">
+<meta name="theme-color" content="#15302E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315302E'/%3E%3Cpath d='M12 6v21' stroke='%23F3F4F0' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M12 6l12 5-12 5z' fill='%23FF3E86'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body data-step="site">
+<a class="skip" href="#steps">Skip to the steps</a>
+
+<div class="app">
+
+  <!-- The map is the main way to browse -->
+  <div class="map-wrap">
+    <div id="map" role="application" aria-label="Map. Click to pin your site. Sample hardware stores appear as markers."></div>
+
+    <div class="map-tools" role="group" aria-label="Map layers">
+      <label class="sw-row" for="sw-browse">
+        <span class="sw-text">All stores</span>
+        <button type="button" id="sw-browse" class="switch" role="switch" aria-checked="true"><span class="knob"></span></button>
+      </label>
+      <label class="sw-row" for="sw-rings">
+        <span class="sw-text">Range rings</span>
+        <button type="button" id="sw-rings" class="switch" role="switch" aria-checked="true"><span class="knob"></span></button>
+      </label>
+    </div>
+
+    <p class="map-note" id="map-note" role="status" hidden></p>
+    <p class="map-hint" id="map-hint">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 3v18" stroke="#F3F4F0" stroke-width="2.4" stroke-linecap="round"/><path d="M8 3l11 4.5L8 12z" fill="#FF3E86" stroke="#F3F4F0" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      <span id="map-hint-text">Click the map to pin your site</span>
+    </p>
+  </div>
+
+  <!-- The workflow -->
+  <aside class="panel" aria-label="Quotation steps">
+    <header class="brand">
+      <div class="wordmark">
+        <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15302E"/><path d="M12 6v21" stroke="#F3F4F0" stroke-width="3" stroke-linecap="round"/><path d="M12 6l12 5-12 5z" fill="#FF3E86"/></svg>
+        <h1>QuoteMap</h1>
+      </div>
+      <p class="tagline">Pin your site and compare what it costs to build from the stores around it.</p>
+      <p class="proto">Prototype. Stores, prices and delivery terms are generated placeholders, not real suppliers.</p>
+    </header>
+
+    <div class="panel-body">
+      <!-- Levelling staff: scroll progress and step navigation -->
+      <nav class="staff" id="staff" aria-label="Steps">
+        <div class="span">
+          <div class="rail" aria-hidden="true"><div class="fill"></div></div>
+          <div class="flag" aria-hidden="true"></div>
+          <button type="button" class="mark" data-go="site" style="--i:0"><span aria-hidden="true">1</span><span class="vh">Step 1, pin your site</span></button>
+          <button type="button" class="mark" data-go="stores" style="--i:1"><span aria-hidden="true">2</span><span class="vh">Step 2, nearby stores</span></button>
+          <button type="button" class="mark" data-go="list" style="--i:2"><span aria-hidden="true">3</span><span class="vh">Step 3, your materials</span></button>
+          <button type="button" class="mark" data-go="rules" style="--i:3"><span aria-hidden="true">4</span><span class="vh">Step 4, compare</span></button>
+          <button type="button" class="mark" data-go="quote" style="--i:4"><span aria-hidden="true">5</span><span class="vh">Step 5, quotation</span></button>
+        </div>
+      </nav>
+
+      <main class="steps" id="steps">
+
+        <section class="step" id="step-site" data-step="site" aria-labelledby="h-site">
+          <h2 id="h-site"><span class="num" aria-hidden="true">1</span>Pin your site</h2>
+          <p class="lede">Click the map where you are building. Drag the pin to adjust it, or enter coordinates.</p>
+
+          <div class="coords">
+            <label class="field"><span>Latitude</span><input id="in-lat" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="14.5995"></label>
+            <label class="field"><span>Longitude</span><input id="in-lng" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="120.9842"></label>
+            <button type="button" class="btn" id="btn-setpin">Set pin</button>
+          </div>
+          <p class="status" id="coord-msg" role="status" hidden></p>
+
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="btn-locate">Use my location</button>
+          </div>
+
+          <div class="chips" id="sample-sites" role="group" aria-label="Sample sites">
+            <span class="chips-label">Sample sites</span>
+            <button type="button" class="chip" data-lat="14.6760" data-lng="121.0437">Quezon City</button>
+            <button type="button" class="chip" data-lat="10.3157" data-lng="123.8854">Cebu City</button>
+            <button type="button" class="chip" data-lat="7.0731" data-lng="125.6128">Davao City</button>
+          </div>
+
+          <div class="control">
+            <span class="control-label" id="lbl-radius">Search radius</span>
+            <div class="seg" id="seg-radius" role="radiogroup" aria-labelledby="lbl-radius" style="--n:4">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" aria-checked="false" data-value="5">5 km</button>
+              <button type="button" role="radio" aria-checked="true" data-value="10">10 km</button>
+              <button type="button" role="radio" aria-checked="false" data-value="20">20 km</button>
+              <button type="button" role="radio" aria-checked="false" data-value="40">40 km</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="step" id="step-stores" data-step="stores" aria-labelledby="h-stores">
+          <h2 id="h-stores"><span class="num" aria-hidden="true">2</span>Nearby stores</h2>
+          <div id="stores-body"></div>
+        </section>
+
+        <section class="step" id="step-list" data-step="list" aria-labelledby="h-list">
+          <h2 id="h-list"><span class="num" aria-hidden="true">3</span>Your materials</h2>
+          <p class="lede">Sample quantities are switched on so you can see a quotation straight away. Change them to match your job, or clear the list and start from nothing.</p>
+          <div class="btn-row tight">
+            <button type="button" class="btn ghost small" id="btn-sample-list">Load sample list</button>
+            <button type="button" class="btn ghost small" id="btn-clear-list">Clear list</button>
+          </div>
+          <div id="list-body"></div>
+        </section>
+
+        <section class="step" id="step-rules" data-step="rules" aria-labelledby="h-rules">
+          <h2 id="h-rules"><span class="num" aria-hidden="true">4</span>Compare</h2>
+          <p class="lede">Choose how the stores are ranked and how the materials reach your site.</p>
+
+          <label class="sw-row big" for="sw-pro">
+            <span class="sw-text">Canvassing (Pro)</span>
+            <button type="button" id="sw-pro" class="switch" role="switch" aria-checked="true" aria-describedby="pro-help"><span class="knob"></span></button>
+          </label>
+          <p class="help" id="pro-help">Compares up to five options and can split your order across stores. Free while this is a prototype.</p>
+
+          <div class="collapse open" id="pro-extras">
+            <div class="collapse-inner">
+              <div class="control">
+                <span class="control-label" id="lbl-rank">Rank options by</span>
+                <div class="seg" id="seg-priority" role="radiogroup" aria-labelledby="lbl-rank" aria-describedby="priority-help" style="--n:3">
+                  <span class="seg-thumb" aria-hidden="true"></span>
+                  <button type="button" role="radio" aria-checked="true" data-value="cost">Lowest cost</button>
+                  <button type="button" role="radio" aria-checked="false" data-value="balanced">Balanced</button>
+                  <button type="button" role="radio" aria-checked="false" data-value="nearest">Nearest</button>
+                </div>
+                <p class="help" id="priority-help"></p>
+              </div>
+
+              <label class="sw-row big" for="sw-split">
+                <span class="sw-text">Split orders across stores</span>
+                <button type="button" id="sw-split" class="switch" role="switch" aria-checked="true" aria-describedby="split-help"><span class="knob"></span></button>
+              </label>
+              <p class="help" id="split-help">Buys each item where the total comes out lowest, from up to three stores.</p>
+            </div>
+          </div>
+
+          <div class="control">
+            <span class="control-label" id="lbl-delivery">Get materials by</span>
+            <div class="seg" id="seg-delivery" role="radiogroup" aria-labelledby="lbl-delivery" style="--n:3">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" aria-checked="false" data-value="deliver">Delivery</button>
+              <button type="button" role="radio" aria-checked="false" data-value="pickup">Pick-up</button>
+              <button type="button" role="radio" aria-checked="true" data-value="either">Either</button>
+            </div>
+          </div>
+
+          <div class="acc assump">
+            <button type="button" class="acc-head" aria-expanded="false" aria-controls="b-assump"><span class="acc-title">Assumptions</span><span class="chev" aria-hidden="true"></span></button>
+            <div class="acc-body" id="b-assump" role="region" aria-label="Assumptions">
+              <div class="acc-inner">
+                <div class="assump-fields">
+                  <label class="field"><span>Road factor</span><input id="as-road" inputmode="decimal" autocomplete="off"></label>
+                  <p class="help">Road distance is straight-line distance times this factor. Allowed: 1 to 2.5.</p>
+                  <label class="field"><span>Your vehicle, ₱ per km</span><input id="as-cost" inputmode="decimal" autocomplete="off"></label>
+                  <label class="field"><span>Your vehicle, kg per trip</span><input id="as-cap" inputmode="decimal" autocomplete="off"></label>
+                  <p class="help">Used for pick-up. Delivery fees come from each store's terms and the sample truck rates.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="step" id="step-quote" data-step="quote" aria-labelledby="h-quote">
+          <h2 id="h-quote"><span class="num" aria-hidden="true">5</span>Quotation</h2>
+          <div id="quote-body"></div>
+        </section>
+
+        <footer class="foot">
+          <p>Map tiles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Built with <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>. Everything else runs from this one program.</p>
+        </footer>
+      </main>
+    </div>
+
+    <button type="button" class="peek" id="peek" aria-hidden="true" tabindex="-1">
+      <span class="peek-label">Quotation ready</span>
+      <span class="peek-total" id="peek-total">₱0</span>
+    </button>
+  </aside>
+</div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
